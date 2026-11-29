@@ -262,6 +262,13 @@ impl CatalogModel {
         self.purpose == Purpose::Speak
     }
 
+    /// A speaking model with no speech profile yet (none published, or an empty one): typically
+    /// a cold speaker the catalog has no entry for, whose engine reports its voices when it
+    /// loads. [`Catalog::route_speak`] leaves a request naming it to its node.
+    pub fn speech_unknown(&self) -> bool {
+        self.speaks() && self.speech.as_ref().is_none_or(SpeechProfile::is_unknown)
+    }
+
     /// Whether this speaking model's profile covers `needs` (no profile: only the plainest
     /// request). `Err` says what it lacks; `Err` too when it doesn't speak.
     pub fn speech_covers(&self, needs: &SpeechNeeds) -> Result<(), String> {
@@ -385,6 +392,9 @@ impl Catalog {
                 Some(m) if !m.speaks() => Err(RemoteError::BadRequest {
                     message: format!("model `{id}` does not speak (text to speech); pick one whose catalog purpose is `speak`"),
                 }),
+                // A speaker with no profile yet (cold, its engine hasn't said what it speaks):
+                // its node loads it and checks the request against what the engine reports.
+                Some(m) if m.speech_unknown() => Ok(id.to_string()),
                 Some(m) => match m.speech_covers(needs) {
                     Ok(()) => Ok(id.to_string()),
                     Err(lack) => Err(RemoteError::BadRequest { message: format!("model `{id}` {lack}") }),
@@ -1176,6 +1186,14 @@ mod tests {
         bad(Some("voxtral"), plain.clone(), &["`voxtral`", "does not speak"]);
         bad(Some("kokoro"), SpeechNeeds::new().with_preset("alloy"), &["model `kokoro`", "`alloy`", "af_heart, am_adam"]);
         bad(Some("kokoro"), SpeechNeeds::new().with_clone(true), &["model `kokoro` does not clone voices"]);
+        // Named but with no profile yet (cold, unknown to the catalog): the node's call, so a
+        // preset voice isn't refused before the speaker loads and reports its voices.
+        assert!(c.find("plain-tts").unwrap().speech_unknown() && !c.find("kokoro").unwrap().speech_unknown());
+        assert_eq!(c.route_speak(Some("plain-tts"), &SpeechNeeds::new().with_preset("af_heart")).unwrap(), "plain-tts");
+        let empty = Catalog::new(1, vec![CatalogModel::new("cold", Purpose::Speak, ModelState::Loadable).with_speech(SpeechProfile::new())]);
+        assert_eq!(empty.route_speak(Some("cold"), &SpeechNeeds::new().with_preset("af_heart").with_clone(true)).unwrap(), "cold");
+        // Not named: a speaker whose profile is known to cover the request is still required.
+        bad(None, SpeechNeeds::new().with_preset("bf_emma"), &["no speaker in the pool covers", "`plain-tts` has no preset voices"]);
         bad(None, SpeechNeeds::new().with_design(), &["no speaker in the pool", "`kokoro` does not design", "`plain-tts` does not design"]);
         let none = Catalog::new(1, vec![CatalogModel::new("gemma", Purpose::Chat, ModelState::Warm)]);
         assert_eq!(
