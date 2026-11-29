@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.13] - 2026-11-29
+
 ### Added
 
 - `CatalogModel::pooled` (`Pooled { served_by, members, backend, up }`, off the wire when absent) with `with_pooled` and
