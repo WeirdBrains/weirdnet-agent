@@ -2,6 +2,12 @@
 
 Running log for [weirdnet-agent](https://github.com/WeirdBrains/weirdnet-agent), newest first. Shared rules: the collective `AGENTS.md` and this repo's [AGENTS.md](AGENTS.md).
 
+## 2026-11-29: released 0.5.13 (CatalogModel::pooled)
+
+What changed: `CatalogModel::pooled: Option<Pooled>` (`served_by`, `members`, `backend`, `up`; `Pooled::new` puts the head first and drops duplicates; `with_backend`, `with_up`; `CatalogModel::with_pooled`, `is_pooled`) so a catalog can list a model served by several machines once, by its head, with its members. For Ymir 0.26.0's pooled models. Branch `catalog-pooled` (10fa9b5), merged `--no-ff` in `b69ebb4` (main CI 46293231851 green), then `scripts/weirdnet_release.py cut --patch`: release commit `9318a28`, tag `v0.5.13`, published to crates.io.
+
+Next: Ymir 0.26.0 depends on 0.5.13.
+
 ## 2026-11-29: released 0.5.12 (cold speakers keep their voice)
 
 What changed: `Catalog::route_speak` leaves a request that names a speaker with no speech profile yet (a cold speaker the catalog has no entry for: no profile published, or an empty one) to its node, which loads it and checks the request against what its engine reports. Before, a preset voice was refused up front ("has no preset voices"), so [Ymir](https://github.com/WeirdBrains/ymir)'s bridge (`weirdnet-openai` `/v1/audio/speech`) refused a cold custom speaker until something else loaded it. New `CatalogModel::speech_unknown`. Unnamed routing is unchanged (a speaker must be known to cover the request). Branch `cold-speaker-defer` ([`51ff1df`](https://github.com/WeirdBrains/weirdnet-agent/commit/51ff1df)), merge `170668d` (CI green on Linux, macOS and Windows), release commit `9c794b7`, tag [`v0.5.12`](https://github.com/WeirdBrains/weirdnet-agent/tree/v0.5.12), on [crates.io](https://crates.io/crates/weirdnet-agent/0.5.12).
