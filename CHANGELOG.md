@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- `CatalogModel::pooled` (`Pooled { served_by, members, backend, up }`, off the wire when absent) with `with_pooled` and
+  `is_pooled`: a model served by several machines together, such as Ymir's vLLM-over-Ray models, names the node that
+  answers for it and every machine holding part of it. Catalogs from 0.5.12 and earlier read without it.
+
 ## [0.5.12] - 2026-11-29
 
 ### Fixed
