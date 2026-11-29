@@ -2,6 +2,16 @@
 
 Running log for [weirdnet-agent](https://github.com/WeirdBrains/weirdnet-agent), newest first. Shared rules: the collective `AGENTS.md` and this repo's [AGENTS.md](AGENTS.md).
 
+## 2026-11-29: released 0.5.12 (cold speakers keep their voice)
+
+What changed: `Catalog::route_speak` leaves a request that names a speaker with no speech profile yet (a cold speaker the catalog has no entry for: no profile published, or an empty one) to its node, which loads it and checks the request against what its engine reports. Before, a preset voice was refused up front ("has no preset voices"), so [Ymir](https://github.com/WeirdBrains/ymir)'s bridge (`weirdnet-openai` `/v1/audio/speech`) refused a cold custom speaker until something else loaded it. New `CatalogModel::speech_unknown`. Unnamed routing is unchanged (a speaker must be known to cover the request). Branch `cold-speaker-defer` ([`51ff1df`](https://github.com/WeirdBrains/weirdnet-agent/commit/51ff1df)), merge `170668d` (CI green on Linux, macOS and Windows), release commit `9c794b7`, tag [`v0.5.12`](https://github.com/WeirdBrains/weirdnet-agent/tree/v0.5.12), on [crates.io](https://crates.io/crates/weirdnet-agent/0.5.12).
+
+Checks run: fmt, clippy `-D warnings` (all targets, all features), `cargo test --all-features` (190 unit tests plus the job, linked, network and share tests), `cargo doc -D warnings`; the release script's checks. New assertions in `route_speak_picks_a_speaker_that_covers_the_request`.
+
+Not tested: a live pool (Ymir's testkit covers the bridge path once it pins 0.5.12).
+
+What's left and next: Ymir 0.25.0 pins 0.5.12.
+
 ## 2026-11-27: released 0.5.11 (speech out)
 
 What changed: release commit [`306f7b0`](https://github.com/WeirdBrains/weirdnet-agent/commit/306f7b04c5e3c36c0f3b36c87f9d55a6af7e5507) (CI green on Linux, macOS and Windows), tag [`v0.5.11`](https://github.com/WeirdBrains/weirdnet-agent/tree/v0.5.11), then `scripts/weirdnet_release.py crates --tag v0.5.11`: on [crates.io](https://crates.io/crates/weirdnet-agent/0.5.11), docs on [docs.rs](https://docs.rs/weirdnet-agent/0.5.11). Release basis: m3talsmith's standing decision for Weirdnet releases ("Don't ask about publishing").
