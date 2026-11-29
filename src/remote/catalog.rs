@@ -177,6 +177,50 @@ pub struct CatalogModel {
     /// from 0.5.10 and earlier. Since 0.5.11.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speech: Option<SpeechProfile>,
+    /// For a model served by several machines together (one model too big for any of them, such
+    /// as vLLM over Ray): the node that answers for it and every machine holding part of it.
+    /// Absent for a model each node serves on its own, and in catalogs from 0.5.12 and earlier.
+    /// Since 0.5.13.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pooled: Option<Pooled>,
+}
+
+/// [`CatalogModel::pooled`]: one model spread over several machines.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Pooled {
+    /// The node that answers for the model (vLLM's head): requests go there.
+    pub served_by: String,
+    /// Every machine holding part of it, `served_by` first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<String>,
+    /// How it is split, such as `vllm-ray` or `llamacpp-rpc`; empty when not said.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub backend: String,
+    /// Whether the members are running it now (the model may still be listed while they are
+    /// stopped and start on the first request).
+    #[serde(default)]
+    pub up: bool,
+}
+
+impl Pooled {
+    /// `served_by` and the members (`served_by` is put first when it is missing from them).
+    pub fn new(served_by: impl Into<String>, members: Vec<String>) -> Self {
+        let served_by = served_by.into();
+        let mut all = vec![served_by.clone()];
+        all.extend(members.into_iter().filter(|m| *m != served_by));
+        Self { served_by, members: all, ..Default::default() }
+    }
+
+    pub fn with_backend(mut self, backend: impl Into<String>) -> Self {
+        self.backend = backend.into();
+        self
+    }
+
+    pub fn with_up(mut self, up: bool) -> Self {
+        self.up = up;
+        self
+    }
 }
 
 /// [`CatalogModel::origin`]: downloaded from a Hub.
@@ -240,6 +284,17 @@ impl CatalogModel {
     pub fn with_speech(mut self, speech: SpeechProfile) -> Self {
         self.speech = Some(speech);
         self
+    }
+
+    /// Marks it as served by several machines together ([`CatalogModel::pooled`]).
+    pub fn with_pooled(mut self, pooled: Pooled) -> Self {
+        self.pooled = Some(pooled);
+        self
+    }
+
+    /// Whether several machines serve it together.
+    pub fn is_pooled(&self) -> bool {
+        self.pooled.is_some()
     }
 
     /// Whether it is a LoRA adapter on another model.
@@ -632,6 +687,25 @@ mod tests {
 
     fn anyone() -> Arc<dyn Authorize> {
         Arc::new(|_: &Caller| Ok(()))
+    }
+
+    #[test]
+    fn a_pooled_entry_names_its_head_and_members_and_older_entries_read_without_it() {
+        let m = CatalogModel::new("big", Purpose::Chat, ModelState::Loadable)
+            .with_pooled(Pooled::new("m1", vec!["m2".into(), "m1".into()]).with_backend("vllm-ray"));
+        let p = m.pooled.as_ref().unwrap();
+        assert_eq!(p.served_by, "m1");
+        assert_eq!(p.members, ["m1", "m2"], "the head first, once");
+        assert!(m.is_pooled() && !p.up);
+        let json = serde_json::to_value(&m).unwrap();
+        assert_eq!(json["pooled"]["served_by"], "m1");
+        assert_eq!(json["pooled"]["backend"], "vllm-ray");
+        let back: CatalogModel = serde_json::from_value(json).unwrap();
+        assert_eq!(back, m);
+        // An entry from 0.5.12 or earlier has no `pooled`; a plain entry doesn't send one.
+        let old: CatalogModel = serde_json::from_str(r#"{"id":"gemma","purpose":"chat","state":"warm"}"#).unwrap();
+        assert!(!old.is_pooled());
+        assert!(serde_json::to_value(&old).unwrap().get("pooled").is_none());
     }
 
     #[tokio::test(start_paused = true)]
