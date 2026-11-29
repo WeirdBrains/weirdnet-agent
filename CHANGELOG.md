@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.12] - 2026-11-29
+
 ### Fixed
 
 - `Catalog::route_speak` leaves a request that names a speaker with no profile yet (cold, not in the catalog) to its node,
