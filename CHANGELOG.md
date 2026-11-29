@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `Catalog::route_speak` leaves a request that names a speaker with no profile yet (cold, not in the catalog) to its node,
+  which loads it and checks the voice, instead of refusing a preset voice up front.
+
+### Added
+
+- `CatalogModel::speech_unknown`.
+
 ## [0.5.11] - 2026-11-27
 
 ### Added
