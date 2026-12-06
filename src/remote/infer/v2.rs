@@ -698,6 +698,13 @@ pub enum Voice {
         #[serde(default)]
         consent: bool,
     },
+    /// A voice the serving node already holds, named by its id or name in the node's voice store
+    /// (since 0.5.14). No clip travels: the node looks `reference` up, answers
+    /// [`RemoteError::BadRequest`] when it holds no such voice, and speaks with it as a clone.
+    /// Routing treats it as a cloned voice (the model must clone). A backend never sees one: the
+    /// host resolves it first, and a backend that gets one anyway refuses rather than speak in
+    /// another voice.
+    Stored { reference: String },
 }
 
 impl Voice {
@@ -707,6 +714,11 @@ impl Voice {
 
     pub fn design(description: impl Into<String>) -> Self {
         Voice::Design { description: description.into() }
+    }
+
+    /// A voice the serving node holds, by `reference` (its id or name; since 0.5.14).
+    pub fn stored(reference: impl Into<String>) -> Self {
+        Voice::Stored { reference: reference.into() }
     }
 
     /// A cloned voice from `audio` in `format`, with `consent` as the asker gave it.
@@ -870,9 +882,16 @@ impl SpeakRequest {
         self.all_voices().any(|v| matches!(v, Voice::Clone { .. }))
     }
 
+    /// Whether any voice is a [stored voice](Voice::Stored) the node must look up. Not counted by
+    /// [`clones`](Self::clones), which is only for clips in the request; a host that limits who may
+    /// speak with a held voice checks this.
+    pub fn stored(&self) -> bool {
+        self.all_voices().any(|v| matches!(v, Voice::Stored { .. }))
+    }
+
     /// `BadRequest` for a request no model could serve: empty input (or an empty script turn),
     /// per-speaker voices without a script or twice for one speaker, an empty preset name,
-    /// description or reference format, a reference clip that is empty, over
+    /// description or reference format, an empty stored-voice reference, a reference clip that is empty, over
     /// [`MAX_REFERENCE_BYTES`] or without `consent`, or a speed of 0. The server checks this
     /// before the host opens a backend; the backend then checks the request against its profile.
     pub fn check(&self) -> Result<(), RemoteError> {
@@ -894,6 +913,7 @@ impl SpeakRequest {
             match voice {
                 Voice::Preset { name } if name.trim().is_empty() => return bad("a preset voice needs a name"),
                 Voice::Design { description } if description.trim().is_empty() => return bad("a designed voice needs a description"),
+                Voice::Stored { reference } if reference.trim().is_empty() => return bad("a stored voice needs its id or name"),
                 Voice::Clone { audio, format, consent, .. } => {
                     if !consent {
                         return bad("cloning a voice needs consent: confirm the voice is yours or you have permission to use it");
@@ -932,6 +952,8 @@ impl SpeakRequest {
             n = match voice {
                 Voice::Preset { name } => n.with_preset(name.clone()),
                 Voice::Design { .. } => n.with_design(),
+                // A held voice is spoken as a clone; its transcript is the node's to check.
+                Voice::Stored { .. } => n.with_clone(true),
                 Voice::Clone { audio, format, text, .. } => {
                     let ms = if format.eq_ignore_ascii_case("wav") { crate::speech::wav_duration_ms(audio) } else { None };
                     n.with_clone(text.as_deref().is_some_and(|t| !t.trim().is_empty())).with_reference(audio.len() as u64, ms)

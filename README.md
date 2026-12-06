@@ -53,7 +53,7 @@ records what happened.
     `TranscribeBackend`; the node answers `Accepted`, `Working` keepalives, one `Transcript`
     (`text`, `language`, `duration_ms`, timed `Segment`s) and `Done` with usage.
     Speech out (0.5.11): a `SpeakRequest` (text, a multi-speaker script or raw engine input; a
-    preset, designed or cloned `Voice`, the clone's reference clip as raw bytes with `consent`;
+    preset, designed, cloned or stored `Voice` (a stored voice is one the node already holds, named by id or name), the clone's reference clip as raw bytes with `consent`;
     instructions, language, speed, format, stream) is served through `InferHost::open_speak` and
     a `SpeakBackend` returning an `AudioStream`; the node answers `Accepted`, `Working`
     keepalives, one `SpeechStart` (format, rate, channels), `Audio` chunks of at most 256 KiB and

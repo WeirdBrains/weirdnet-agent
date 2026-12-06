@@ -663,3 +663,65 @@ async fn backends_that_break_the_order_fail_the_request() {
         }
     }
 }
+
+/// Every voice, with its wire form as 0.5.13 wrote it (the first four) and the stored voice added in 0.5.14.
+fn voice_wire() -> Vec<(Voice, &'static str, &'static str)> {
+    vec![
+        (Voice::preset("ryan"), r#"{"preset":{"name":"ryan"}}"#, "a166707265736574a1646e616d65647279616e"),
+        (Voice::design("x"), r#"{"design":{"description":"x"}}"#, "a16664657369676ea16b6465736372697074696f6e6178"),
+        (
+            Voice::clone_from(vec![1, 2, 255], "wav", Some("hi".into()), true),
+            r#"{"clone":{"audio":[1,2,255],"format":"wav","text":"hi","consent":true}}"#,
+            "a165636c6f6e65a465617564696f430102ff66666f726d617463776176647465787462686967636f6e73656e74f5",
+        ),
+        (
+            Voice::clone_from(vec![7], "mp3", None, false),
+            r#"{"clone":{"audio":[7],"format":"mp3","consent":false}}"#,
+            "a165636c6f6e65a365617564696f410766666f726d6174636d703367636f6e73656e74f4",
+        ),
+        (Voice::stored("voice-1"), r#"{"stored":{"reference":"voice-1"}}"#, "a16673746f726564a1697265666572656e6365 67766f6963652d31"),
+    ]
+}
+
+#[test]
+fn every_voice_round_trips_in_json_and_cbor_with_its_wire_form() {
+    for (voice, json, cbor) in voice_wire() {
+        let cbor = cbor.replace(' ', "");
+        assert_eq!(serde_json::to_string(&voice).unwrap(), json, "{voice:?}");
+        assert_eq!(serde_json::from_str::<Voice>(json).unwrap(), voice);
+        let bytes = to_cbor(&voice).unwrap();
+        assert_eq!(bytes.iter().map(|b| format!("{b:02x}")).collect::<String>(), cbor, "{voice:?}");
+        assert_eq!(from_cbor::<Voice>(&bytes).unwrap(), voice);
+        // In a whole request, as one voice and as a script speaker's.
+        let r = SpeakRequest::script(vec![ScriptTurn::new(0, "a")]).with_voice(voice.clone()).with_speaker_voice(0, voice.clone());
+        assert_eq!(from_cbor::<SpeakRequest>(&to_cbor(&r).unwrap()).unwrap(), r);
+        assert_eq!(serde_json::from_value::<SpeakRequest>(serde_json::to_value(&r).unwrap()).unwrap(), r);
+    }
+    // A voice kind this version does not know is an error, not another voice.
+    assert!(serde_json::from_str::<Voice>(r#"{"nope":{"reference":"x"}}"#).is_err());
+    assert!(serde_json::from_str::<Voice>(r#"{"stored":{}}"#).is_err());
+}
+
+#[test]
+fn a_stored_voice_is_checked_routed_and_counted() {
+    let stored = SpeakRequest::text("Hi").with_voice(Voice::stored("my-voice"));
+    assert!(stored.check().is_ok());
+    for empty in ["", "  "] {
+        let e = SpeakRequest::text("Hi").with_voice(Voice::stored(empty)).check().unwrap_err();
+        assert!(matches!(&e, RemoteError::BadRequest { message } if message.contains("stored voice")), "{e:?}");
+    }
+    // Per-speaker too.
+    let script = SpeakRequest::script(vec![ScriptTurn::new(0, "a")]).with_speaker_voice(0, Voice::stored(""));
+    assert!(script.check().is_err());
+    // It needs a model that clones, and counts as one voice; it is not a clip in the request.
+    let n = stored.needs();
+    assert_eq!((n.clone, n.voices, n.reference_bytes), (Some(true), 1, None));
+    assert!(stored.stored() && !stored.clones());
+    assert!(!SpeakRequest::text("Hi").with_voice(clone_voice(true)).stored());
+    // The catalog routes it only to a model that clones.
+    let c = catalog();
+    let e = c.route_speak(Some("qwen3-tts"), &stored.needs()).unwrap_err();
+    assert!(matches!(&e, RemoteError::BadRequest { message } if message.contains("does not clone voices")), "{e:?}");
+    assert_eq!(c.route_speak(Some("voxcpm2"), &stored.needs()).unwrap(), "voxcpm2");
+    assert_eq!(c.route_speak(None, &stored.needs()).unwrap(), "voxcpm2");
+}
