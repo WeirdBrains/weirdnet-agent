@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.14] - 2026-12-06
+
 ### Added
 
 - `Voice::Stored { reference }` (`Voice::stored`, `{"stored": {"reference": "..."}}` on the wire): a voice the serving node already holds, named by its id or name, so a request speaks in a stored voice without sending a clip. Routing counts it as a cloned voice (`SpeakRequest::needs`), `SpeakRequest::check` refuses an empty reference and `SpeakRequest::stored` tells a host a request uses one (`SpeakRequest::clones` still counts only clips in the request). The enum is `#[non_exhaustive]`, so this is not a breaking change; the other voices serialize exactly as before (pinned by a round-trip test of every variant).
