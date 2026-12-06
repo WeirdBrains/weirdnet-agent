@@ -2,15 +2,17 @@
 
 Running log for [weirdnet-agent](https://github.com/WeirdBrains/weirdnet-agent), newest first. Shared rules: the collective `AGENTS.md` and this repo's [AGENTS.md](AGENTS.md).
 
-## 2026-12-06: Voice::Stored (for the 0.5.14 release)
+## 2026-12-06: released 0.5.14 (Voice::Stored)
 
-What changed: `Voice::Stored { reference }` ([`e97cbc5`](https://github.com/WeirdBrains/weirdnet-agent/commit/e97cbc5066189bba9d58029d6a13241c0f43c06e)), a voice the serving node already holds, named by id or name, for [Ymir](https://github.com/WeirdBrains/ymir)'s stored-voices milestone. Wire form `{"stored": {"reference": "..."}}`; the other voices serialize as before. `Voice::stored`, `SpeakRequest::stored`, `check` refuses an empty reference, `needs` counts it as a cloned voice. `Voice` is `#[non_exhaustive]`, so this ships as a patch; `cargo semver-checks --all-features` against 0.5.13: 202 checks pass, no update required.
+What changed: `Voice::Stored { reference }` ([`e97cbc5`](https://github.com/WeirdBrains/weirdnet-agent/commit/e97cbc5066189bba9d58029d6a13241c0f43c06e), CI green on Linux, macOS and Windows), a voice the serving node already holds, named by id or name, for [Ymir](https://github.com/WeirdBrains/ymir)'s stored-voices milestone. Wire form `{"stored": {"reference": "..."}}`; the other voices serialize as before. `Voice::stored`, `SpeakRequest::stored`; `check` refuses an empty reference; `needs` counts it as a cloned voice. Release commit [`d1e67f9`](https://github.com/WeirdBrains/weirdnet-agent/commit/d1e67f91c0f4e38a2eff55efc697f5b86da75c73), tag [`v0.5.14`](https://github.com/WeirdBrains/weirdnet-agent/tree/v0.5.14), on [crates.io](https://crates.io/crates/weirdnet-agent/0.5.14), docs on [docs.rs](https://docs.rs/weirdnet-agent/0.5.14), cut with `scripts/weirdnet_release.py cut --patch`.
 
-Checks run: fmt, clippy `-D warnings` (all targets, all features), `cargo test --all-features`, `cargo doc -D warnings`, `cargo semver-checks`. New tests pin the wire form of every voice (JSON and CBOR) and cover the stored voice's check, routing and counts.
+Release basis: additive patch. `Voice` is `#[non_exhaustive]`, so a new variant is not breaking; `cargo semver-checks --all-features` against 0.5.13: 202 checks pass, no semver update required. Release basis for publishing: m3talsmith's standing decision ("Don't ask about publishing").
+
+Checks run: fmt, clippy `-D warnings` (all targets, all features), `cargo test --all-features`, `cargo doc -D warnings`, `cargo semver-checks`, the release script's checks and `cargo publish` verification. New tests pin the wire form of every voice (JSON and CBOR) and cover the stored voice's check, routing and counts.
 
 Not tested: a live node resolving a stored voice (the host does that; this crate carries the variant).
 
-What's left and next: CI, then release 0.5.14; `weirdnet-openai` accepts `voice: {"stored": ...}`.
+What's left and next: `weirdnet-openai` 0.2.6 accepts `voice: {"stored": ...}` on `/v1/audio/speech`; `weirdnet-backends` refuses an unresolved stored voice; Ymir adopts 0.5.14.
 
 ## 2026-11-29: released 0.5.13 (CatalogModel::pooled)
 
