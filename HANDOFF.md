@@ -2,6 +2,16 @@
 
 Running log for [weirdnet-agent](https://github.com/WeirdBrains/weirdnet-agent), newest first. Shared rules: the collective `AGENTS.md` and this repo's [AGENTS.md](AGENTS.md).
 
+## 2026-12-06: Voice::Stored (for the 0.5.14 release)
+
+What changed: `Voice::Stored { reference }` ([`e97cbc5`](https://github.com/WeirdBrains/weirdnet-agent/commit/e97cbc5066189bba9d58029d6a13241c0f43c06e)), a voice the serving node already holds, named by id or name, for [Ymir](https://github.com/WeirdBrains/ymir)'s stored-voices milestone. Wire form `{"stored": {"reference": "..."}}`; the other voices serialize as before. `Voice::stored`, `SpeakRequest::stored`, `check` refuses an empty reference, `needs` counts it as a cloned voice. `Voice` is `#[non_exhaustive]`, so this ships as a patch; `cargo semver-checks --all-features` against 0.5.13: 202 checks pass, no update required.
+
+Checks run: fmt, clippy `-D warnings` (all targets, all features), `cargo test --all-features`, `cargo doc -D warnings`, `cargo semver-checks`. New tests pin the wire form of every voice (JSON and CBOR) and cover the stored voice's check, routing and counts.
+
+Not tested: a live node resolving a stored voice (the host does that; this crate carries the variant).
+
+What's left and next: CI, then release 0.5.14; `weirdnet-openai` accepts `voice: {"stored": ...}`.
+
 ## 2026-11-29: released 0.5.13 (CatalogModel::pooled)
 
 What changed: `CatalogModel::pooled: Option<Pooled>` (`served_by`, `members`, `backend`, `up`; `Pooled::new` puts the head first and drops duplicates; `with_backend`, `with_up`; `CatalogModel::with_pooled`, `is_pooled`) so a catalog can list a model served by several machines once, by its head, with its members. For Ymir 0.26.0's pooled models. Branch `catalog-pooled` (10fa9b5), merged `--no-ff` in `b69ebb4` (main CI 46293231851 green), then `scripts/weirdnet_release.py cut --patch`: release commit `9318a28`, tag `v0.5.13`, published to crates.io.
