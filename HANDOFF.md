@@ -2,6 +2,13 @@
 
 Running log for [weirdnet-agent](https://github.com/WeirdBrains/weirdnet-agent), newest first. Shared rules: the collective `AGENTS.md` and this repo's [AGENTS.md](AGENTS.md).
 
+## 2026-12-14: weirdnet-net 0.9 (release 0.6.0)
+
+- What changed: weirdnet-net 0.8.0 → 0.9.0 and weirdnet-sync `>=0.5.2, <0.9` → 0.9.0; no code changes were needed. Commit: the one that adds this entry.
+- Checks run: `cargo fmt --check`, `cargo clippy --locked --all-targets --all-features -- -D warnings`, `cargo test --locked --all-features` and `cargo test --locked`, against the published weirdnet-net 0.9.0.
+- Not tested: live networks and devices.
+- What's left and next: release v0.6.0 with the release tool from this commit once CI is green, then update the version on the Weirdnet site.
+
 ## 2026-12-06: released 0.5.14 (Voice::Stored)
 
 What changed: `Voice::Stored { reference }` ([`e97cbc5`](https://github.com/WeirdBrains/weirdnet-agent/commit/e97cbc5066189bba9d58029d6a13241c0f43c06e), CI green on Linux, macOS and Windows), a voice the serving node already holds, named by id or name, for [Ymir](https://github.com/WeirdBrains/ymir)'s stored-voices milestone. Wire form `{"stored": {"reference": "..."}}`; the other voices serialize as before. `Voice::stored`, `SpeakRequest::stored`; `check` refuses an empty reference; `needs` counts it as a cloned voice. Release commit [`d1e67f9`](https://github.com/WeirdBrains/weirdnet-agent/commit/d1e67f91c0f4e38a2eff55efc697f5b86da75c73), tag [`v0.5.14`](https://github.com/WeirdBrains/weirdnet-agent/tree/v0.5.14), on [crates.io](https://crates.io/crates/weirdnet-agent/0.5.14), docs on [docs.rs](https://docs.rs/weirdnet-agent/0.5.14), cut with `scripts/weirdnet_release.py cut --patch`.
