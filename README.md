@@ -162,7 +162,7 @@ public enums (`AgentEvent::ReasoningDelta` is new).
 
 Inference (`weirdnet-model`) and MCP client transports (`weirdnet-mcp`) are separate; the core
 only defines the traits and protocols they plug into, and only the `pool`, `serve` and `jobs`
-features depend on `weirdnet-net` and `weirdnet-sync` (0.5.2 to 0.8; `jobs` needs 0.8.2).
+features depend on `weirdnet-net` and `weirdnet-sync` (0.9).
 
 ## License
 

@@ -2,6 +2,13 @@
 
 Running log for [weirdnet-agent](https://github.com/WeirdBrains/weirdnet-agent), newest first. Shared rules: the collective `AGENTS.md` and this repo's [AGENTS.md](AGENTS.md).
 
+## 2026-12-14: CI and docs for the weirdnet-sync 0.9 requirement
+
+- What changed: CI no longer tests against weirdnet-sync 0.5 and 0.7 (they run on weirdnet-net 0.8, which this crate no longer uses); the README and the Cargo.toml feature notes give weirdnet-sync 0.9 as the requirement. Commit: the one that adds this entry.
+- Checks run: the CI steps that remain (fmt, clippy, tests, package) ran locally in the previous entry's checks.
+- Not tested: live networks and devices.
+- What's left and next: release v0.6.0 with the release tool once CI is green, then update the version on the Weirdnet site.
+
 ## 2026-12-14: weirdnet-net 0.9 (release 0.6.0)
 
 - What changed: weirdnet-net 0.8.0 → 0.9.0 and weirdnet-sync `>=0.5.2, <0.9` → 0.9.0; no code changes were needed. Commit: the one that adds this entry.
