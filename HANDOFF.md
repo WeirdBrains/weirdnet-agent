@@ -2,6 +2,13 @@
 
 Running log for [weirdnet-agent](https://github.com/WeirdBrains/weirdnet-agent), newest first. Shared rules: the collective `AGENTS.md` and this repo's [AGENTS.md](AGENTS.md).
 
+## 2026-12-14: v0.6.0 released
+
+- What changed: released v0.6.0 with the release tool from [ba038fc](https://github.com/WeirdBrains/weirdnet-agent/commit/ba038fc29847e728b09e2f0bb70eaadc11aea918): release commit [3a16599](https://github.com/WeirdBrains/weirdnet-agent/commit/3a1659908ca9b6dea47ac267192c536500582285), tag [v0.6.0](https://github.com/WeirdBrains/weirdnet-agent/releases/tag/v0.6.0), on [crates.io](https://crates.io/crates/weirdnet-agent/0.6.0) and [docs.rs](https://docs.rs/weirdnet-agent/0.6.0).
+- Checks run: the release tool checks before the commit; CI on the release commit passed (CI run 49362177505).
+- Not tested: live networks and devices.
+- What's left and next: nothing for this release; the Weirdnet site lists v0.6.0.
+
 ## 2026-12-14: CI and docs for the weirdnet-sync 0.9 requirement
 
 - What changed: CI no longer tests against weirdnet-sync 0.5 and 0.7 (they run on weirdnet-net 0.8, which this crate no longer uses); the README and the Cargo.toml feature notes give weirdnet-sync 0.9 as the requirement. Commit: the one that adds this entry.
